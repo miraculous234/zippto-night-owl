@@ -1,3 +1,4 @@
+import re
 import pandas as pd, matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt, duckdb, pathlib
 from reportlab.lib.pagesizes import A4
@@ -21,17 +22,19 @@ def T(rows,w=None):
 def doc(path,story): SimpleDocTemplate(path,pagesize=A4,leftMargin=45,rightMargin=45,topMargin=38,bottomMargin=38).build(story)
 
 memo=[P('To the CFO: should Zippto keep delivering at night?','Heading1'),
-P('<b>Decision: keep nights only where they can pay, and stop free delivery now.</b> Charge ₹25 for night delivery in Bengaluru and Mumbai and review after 8 weeks. Close night delivery in Gurugram and Hyderabad. Do not expand.'),
+P('<b>Decision: keep nights only where they can pay, and stop free delivery now.</b> Charge ₹25 for night delivery in Bengaluru and Mumbai and review after 8 weeks. In Gurugram and Hyderabad, test night delivery from fewer stores for 4 weeks, and close nights there if that fails. Do not expand.'),
 P('Evidence','Heading2'),
 P('<b>1. Night orders lose money today.</b> Each loses ₹21.52, while a day order earns ₹97.17. Over 8 weeks nights lost ₹6.3 lakh (about ₹41 lakh a year at this run rate), or ₹10.1 lakh if refunds are deducted.'),
 P('<b>2. Free delivery does not buy a lasting habit.</b> It raised night orders per user 14.9% (95% interval about 10% to 19%), but the weekly lift fell from 37% to about 0% by week 8. It did not bring in more night users or raise basket size. Margin per assigned user across all orders fell ₹7.47 (₹1.16 to ₹13.77).'),
 P('<b>3. The city decides it.</b> Estimated margin per night order if everyone paid ₹25:'),
-T([['City','Night orders per store per night','Needed to break even','Margin per order at ₹25'],['Bengaluru','43 today','37','+₹7.9'],['Mumbai','37 today','37','-₹0.7'],['Gurugram','21 today','38','-₹47.9'],['Hyderabad','22 today','36','-₹43.8']],[110,150,110,110]),
+T([['City','Estimated night orders per store per night at ₹25','Needed to break even','Margin per order at ₹25'],['Bengaluru','43','37','+₹7.9'],['Mumbai','37','37','-₹0.7'],['Gurugram','21','38','-₹47.9'],['Hyderabad','22','36','-₹43.8']],[110,150,110,110]),
+P('<b>Fewer stores could work in the last two cities.</b> At ₹25, one night store per city breaks even if it keeps about 45% of the night orders expected at ₹25 in Gurugram (42% in Hyderabad). Two stores need about 89% (84%). This is not yet tested.'),
 P('Risks','Heading2'),
 P('• <b>The ₹25 figures are estimates.</b> They assume all users order like the control group did. Some may react worse once nobody gets free delivery. Mumbai has no cushion.'),
 P('• <b>We may lose loyal users.</b> 85.7% of night customers ordered at night more than once. We found no evidence that free night delivery lifts daytime orders, but we never tested removing nights altogether.'),
+P('• <b>Fewer stores mean longer trips.</b> This may lose orders, raise rider cost, hurt on-time delivery or exceed one store\'s capacity. None of these is in the figures above.'),
 P('• <b>Short history.</b> Eight weeks, with no view of seasons. Night refunds run higher (2.72% of GMV against 1.81%).'),
-P('<b>Review trigger:</b> in 8 weeks, close any city that is still below 37 night orders per store per night at ₹25.')]
+P('<b>Review trigger:</b> in 8 weeks, close night delivery in any city whose night stores still average below about 37 orders a night at ₹25 (check Gurugram and Hyderabad after 4 weeks).')]
 doc('outputs/CFO_memo.pdf',list(memo))
 
 w=pd.read_csv('outputs/experiment_weekly.csv')
@@ -53,7 +56,7 @@ ans=[['#','Question','Answer'],
 story=[P('Zippto Night Owl: are late-night orders making or losing money?','Title'),
 P('<b>Losing.</b> Since launch a night order loses ₹21.52 and a day order earns ₹97.17. Free delivery makes the night loss worse, and its effect on order frequency fades. The CFO memo on page 1 gives the decision.'),
 P('1. Data quality','Heading2'),
-T([['Issue','Rows affected','Fix'],['UTC and IST mixed (legacy_pos ends in Z)','102,224','Add 5h30m to UTC rows'],['Duplicate rows (same order_id and status)','3,702','Keep one'],['City spellings (13 variants, including Bombay, Bangalore, blr, Gurgaon, hyd)','4 cities','Map to 4 names; checked against store city'],['Test orders (C_TEST_QA, ₹1 GMV)','917 raw','Remove'],['Refunds as negative rows (ID ends -R)','10,128 raw; 10,005 after dedup','Attach to original order; not counted as orders'],['Cancelled orders','8,793 raw','Excluded'],['Missing delivered minutes','18,921 raw','All on cancelled or refunded rows; no fix needed']],[240,110,165]),
+T([['Issue','Rows affected','Fix'],['UTC and IST mixed (legacy_pos ends in Z)','102,224','Add 5h30m to UTC rows'],['Duplicate rows (same order_id and status)','3,702','Keep one'],['City spellings (13 variants, including Bombay, Bangalore, blr, Gurgaon, hyd)','102,359 raw','Map to 4 names; checked against store city'],['Test orders (C_TEST_QA, ₹1 GMV)','917 raw','Remove'],['Refunds as negative rows (ID ends -R)','10,128 raw; 10,005 after dedup','Attach to original order; not counted as orders'],['Cancelled orders','8,793 raw','Excluded'],['Missing delivered minutes','18,921 raw','All on cancelled or refunded rows; no fix needed']],[240,110,165]),
 P('Row counts: 340,249 raw → 336,547 after duplicates → 335,647 after test orders → 316,981 delivered orders.'),
 P('2. Unit economics (since launch)','Heading2'),
 P('Margin = 22% × (GMV − discount) + delivery fee − rider − ₹7 packaging − night store cost. Store cost covers 16 stores × 56 nights × ₹2,300, spread over night orders (no store-night was empty).'),
@@ -73,7 +76,17 @@ P('<b>Do night users order more in the day?</b> No sign of it. Change in weekly 
 P('<b>4-week night forecast</b> (weekday pattern × last 2 weeks): about 3,550 orders a week (Bengaluru 1,198, Mumbai 1,110, Gurugram 640, Hyderabad 604). Backtest on the last 2 weeks: 3.3% average daily error. It assumes no change in price or coverage, and ignores holidays. Daily values: outputs/night_forecast_4w.csv.'),
 P('6. Limits','Heading2'),
 P('The experiment tests free delivery against ₹25, not night delivery against none. City figures at ₹25 are a scenario, not a test. Refund treatment follows the cost sheet, which leaves refunds out of net revenue.')]
-story=memo+[PageBreak()]+story+[P('7. AI judgment','Heading2')]
+story=memo+[PageBreak()]+story+[PageBreak(),P('7. AI judgment','Heading2')]
+rows=[]
+def flush():
+    if rows:
+        w=[92,120,140,153] if len(rows[0])==4 else [180,185,140]
+        story.extend([T(list(rows),w),Spacer(1,8)]); rows.clear()
 for line in pathlib.Path('AI_JUDGMENT.md').read_text().split('\n')[1:]:
-    if line.strip(): story.append(P(line.replace('**Where AI helped.**','<b>Where AI helped.</b>').replace('**How it was checked.**','<b>How it was checked.</b>').replace('**Where it was wrong.**','<b>Where it was wrong.</b>').replace('`','')))
+    if line.startswith('|'):
+        if not line.startswith('|---'): rows.append([c.strip() for c in line.strip('|').split('|')])
+    else:
+        flush()
+        if line.strip(): story.append(P(re.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',line)))
+flush()
 doc('outputs/report.pdf',story)
