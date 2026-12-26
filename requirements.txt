@@ -1,9 +1,4 @@
-duckdb
-pandas
-numpy
-scipy
-matplotlib
-reportlab
 streamlit
+pandas
 plotly
 pyarrow
