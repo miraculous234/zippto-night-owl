@@ -1,0 +1,5 @@
+is_night,experiment_group,orders,gmv,discount,delivery_fee,net_revenue,rider_cost,packaging_cost,night_store_cost,margin,margin_after_refund
+False,control,71512,574.03,11.69,15.0,138.72,34.81,7.0,0.0,96.9,86.46
+False,free_delivery,72871,576.54,11.76,15.0,139.25,34.81,7.0,0.0,97.44,87.05
+True,control,13589,474.54,10.97,25.0,126.99,58.0,7.0,70.3,-8.31,-21.29
+True,free_delivery,15754,475.54,10.73,0.0,102.26,58.0,7.0,70.17,-32.91,-45.78
