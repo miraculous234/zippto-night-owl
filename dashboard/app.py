@@ -87,16 +87,29 @@ with drill:
     st.dataframe(detail, hide_index=True, column_config=TABLE)
 
 with experiment:
-    st.write("Night orders per assigned user since launch. City and experiment group filters apply; "
-             "period, hour band and week filters do not.")
+    st.write("Night orders per assigned user since launch. City, week and experiment group filters apply. "
+             "Period and hour band do not, because this tab is always night orders since launch.")
     pool = users[users.city.isin(cities)] if cities else users
     if groups:
         pool = pool[pool.experiment_group.isin(groups)]
     night = orders[orders.since_launch & (orders.hour_band == BANDS[0]) & orders.customer_id.isin(pool.customer_id)]
+    if weeks:
+        night = night[night.week_start.isin(weeks)]
+    if night.empty:
+        st.warning("No night orders since launch match these filters.")
     size = pool.experiment_group.value_counts()
     cols = st.columns(len(size))
     for col, (g, n) in zip(cols, size.sort_index().items()):
         col.metric(g, f"{(night.experiment_group == g).sum() / n:.3f}", f"{n:,} users", delta_color="off")
+    var = night.net_revenue - night.rider_cost - night.packaging_cost
+    table = pd.DataFrame({
+        "Night orders": night.groupby("experiment_group").size(),
+        "Night AOV (₹)": night.groupby("experiment_group").gmv.mean(),
+        "Margin per night order before store cost (₹)": var.groupby(night.experiment_group).mean(),
+        "Margin per night order after store cost (₹)": (var - night.night_store_cost).groupby(night.experiment_group).mean(),
+        "Margin per assigned user before store cost (₹)": var.groupby(night.experiment_group).sum() / size,
+    }).dropna()
+    st.dataframe(table.round(2))
     weekly = (night.groupby(["week_start", "experiment_group"]).size() / size).rename("per_user").reset_index()
     weekly.columns = ["week_start", "experiment_group", "per_user"]
     fig = px.line(weekly, x="week_start", y="per_user", color="experiment_group", markers=True,
