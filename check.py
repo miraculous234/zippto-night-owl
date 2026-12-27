@@ -20,3 +20,7 @@ print('Q6',(m['sum']/m['size']).round(2).to_dict())
 print('Q8',round(100*(n.customer_id.value_counts()>=2).mean(),2))
 g=p.groupby('night')[['ref','gmv']].sum(); print('Q9',(100*g.ref/g.gmv).round(3).to_dict())
 print('Q12',(n.customer_id.map(e.set_index('customer_id').experiment_group).value_counts()/e.experiment_group.value_counts()).to_dict())
+s=pd.read_csv('data/stores.csv').set_index('store_id').city
+print('Q2',(p.gmv-p.ref).groupby(p.store_id.map(s)).sum().round(2).sort_values(ascending=False).to_dict())
+g=n.groupby(n.store_id.map(s)).m.agg(['sum','size'])
+print('Q7',((g['sum']-4*56*2300)/g['size']).round(2).sort_values().to_dict())
