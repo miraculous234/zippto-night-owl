@@ -13,7 +13,7 @@ Free delivery raised night orders per user by 14.9%, but the weekly lift fell to
 ## Tech stack
 - **DuckDB SQL**: cleaning and the 12 business questions
 - **Python (pandas, NumPy, SciPy)**: unit economics and experiment analysis
-- **Streamlit and Plotly**: dashboard
+- **Streamlit and Plotly**: dashboard, with a keyword-based "Ask the data" tab (no language model)
 - **Matplotlib and ReportLab**: report
 
 ## Project architecture
@@ -24,6 +24,7 @@ zippto-night-owl/
 │   └── 02_questions.sql      # the 12 questions
 ├── dashboard/
 │   ├── app.py                # Streamlit app
+│   ├── ask.py                # "Ask the data" question matching
 │   ├── orders.parquet
 │   ├── users.parquet
 │   └── requirements.txt
