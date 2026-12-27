@@ -84,9 +84,10 @@ P('Novelty effect: the lift trends down about 4.3 points a week (p=0.002).'),
 P('5. Bonus','Heading2'),
 P('<b>Do night users order more in the day?</b> No sign of it. Change in weekly day orders from before to after launch was about 0.007 lower for night users than for others (95% CI −0.014 to 0.001). This comparison is not randomised. The randomised comparison shows free delivery did not move day orders (p=0.28).'),
 P('<b>4-week night forecast</b> (weekday pattern × last 2 weeks): about 3,550 orders a week (Bengaluru 1,198, Mumbai 1,110, Gurugram 640, Hyderabad 604). Backtest on the last 2 weeks: 3.3% average daily error. It assumes no change in price or coverage, and ignores holidays. Daily values: outputs/night_forecast_4w.csv.'),
+P('<b>Ask the data.</b> A tab in the dashboard answers typed questions on the main measures by city, night or day and experiment group. It is keyword-based, not a language model, and refuses words it does not know.'),
 P('6. Limits','Heading2'),
 P('The experiment tests free delivery against ₹25, not night delivery against none. City figures at ₹25 are a scenario, not a test. Refund treatment follows the cost sheet, which leaves refunds out of net revenue.')]
-story=memo+[PageBreak()]+story+[PageBreak(),P('7. AI judgment','Heading2')]
+story=memo+[PageBreak()]+story+[CondPageBreak(520),P('7. AI judgment','Heading2')]
 rows=[]
 def flush():
     if rows:
