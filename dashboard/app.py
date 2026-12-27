@@ -3,6 +3,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from ask import HELP, answer
+
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 HERE = Path(__file__).parent
 BANDS = ["00-04 Night", "04-12 Morning", "12-17 Afternoon", "17-22 Evening", "22-24 Late"]
@@ -64,7 +66,7 @@ def chart(data, x, y, **kwargs):
     fig.update_xaxes(type="category")
     st.plotly_chart(fig)
 
-overview, drill, experiment = st.tabs(["Overview", "Drill-down", "Experiment"])
+overview, drill, experiment, ask = st.tabs(["Overview", "Drill-down", "Experiment", "Ask the data"])
 
 with overview:
     metric = st.selectbox("Metric", list(LABELS), format_func=LABELS.get)
@@ -118,3 +120,11 @@ with experiment:
     st.plotly_chart(fig)
     st.info("Across all cities the lift fades from about 37% in week 1 to about 0% in week 8. "
             "Night store cost is shared out over orders, so group differences in it are not caused by the group.")
+
+with ask:
+    st.write("Type a question. This is keyword-based, not an AI model. It ignores the sidebar filters "
+             "and uses orders since launch unless you say otherwise.")
+    question = st.text_input("Your question", placeholder="night margin in Mumbai")
+    if question:
+        st.success(answer(question, orders, users))
+    st.caption(HELP)
