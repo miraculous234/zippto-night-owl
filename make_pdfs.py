@@ -37,6 +37,15 @@ P('• <b>Short history.</b> Eight weeks, with no view of seasons. Night refunds
 P('<b>Review trigger:</b> in 8 weeks, close night delivery in any city whose night stores still average below about 37 orders a night at ₹25 (check Gurugram and Hyderabad after 4 weeks).')]
 doc('outputs/CFO_memo.pdf',list(memo))
 
+def waterfall():
+    b=pd.read_csv('outputs/margin_by_band.csv')
+    b['net_gmv']=b.gmv-b.discount; b['commission']=0.22*b.net_gmv
+    rows=[['Step']+[x[:5] for x in b.band]]
+    rows.append(['Orders']+[f'{v:,}' for v in b.orders])
+    for label,col in [('GMV','gmv'),('less discount','discount'),('GMV after discount','net_gmv'),('22% margin on goods','commission'),('plus delivery fee','delivery_fee'),('Net revenue','net_revenue'),('less rider','rider_cost'),('less packaging','packaging_cost'),('less night store','night_store_cost'),('Contribution margin','margin'),('Margin after refunds','margin_after_refund')]:
+        rows.append([label]+[f'{v:,.2f}' for v in b[col]])
+    return rows
+
 w=pd.read_csv('outputs/experiment_weekly.csv')
 plt.figure(figsize=(7,3)); x=range(1,len(w)+1)
 plt.errorbar(x,w.lift_pct,yerr=[w.lift_pct-w.lift_ci_low,w.lift_ci_high-w.lift_pct],marker='o',capsize=3); plt.axhline(0,color='grey',lw=1)
@@ -60,11 +69,12 @@ T([['Issue','Rows affected','Fix'],['UTC and IST mixed (legacy_pos ends in Z)','
 P('Row counts: 340,249 raw → 336,547 after duplicates → 335,647 after test orders → 316,981 delivered orders.'),
 P('2. Unit economics (since launch)','Heading2'),
 P('Margin = 22% × (GMV − discount) + delivery fee − rider − ₹7 packaging − night store cost. Store cost covers 16 stores × 56 nights × ₹2,300, spread over night orders (no store-night was empty).'),
-T([['Hour band','Orders','Net revenue','Rider','Store','Margin','After refunds'],['00-04','29,343','113.71','58','70.23','-21.52','-34.44'],['04-12','30,545','138.61','34','0','97.61','86.85'],['12-17','39,435','139.88','34','0','98.88','88.43'],['17-22','59,747','138.58','34','0','97.58','87.42'],['22-24','14,656','139.02','42','0','90.02','79.39']]),
+P('Average per order (₹), from GMV down to margin:'),
+T(waterfall(),[118,77,77,77,77,77]),
 Spacer(1,8),P('Margin per order (₹) by city and hour band:'),
 T([['City']+[c[:5] for c in cb.columns]]+[[i]+[f'{v:.2f}' for v in row] for i,row in cb.iterrows()]),
 P('Before store cost a night order earns ₹48.71 on average, so the problem is rider cost plus too few orders per store-night (33 against about 47 needed).'),
-P('3. The 12 answers','Heading2'),P('Queries are in outputs/answer_table.md and sql/02_questions.sql.'),T(ans,[32,205,268]),
+P('3. The 12 answers','Heading2'),P('The query for each answer is in the appendix.'),T(ans,[32,205,268]),
 P('4. Experiment: free delivery against ₹25','Heading2'),
 P('Randomisation: 21,098 free and 20,902 control (sample ratio p=0.34). City mix (p=0.49) and pre-launch orders, GMV and margin are balanced. Signup tenure differs by 3 days (p=0.009); adjusting for tenure and pre-launch orders leaves the lift at 14.9%.'),
 T(exp,[165,55,55,180,55]),
@@ -89,4 +99,8 @@ for line in pathlib.Path('AI_JUDGMENT.md').read_text().split('\n')[1:]:
         flush()
         if line.strip(): story.append(P(re.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',line)))
 flush()
+code=S['Code']; code.fontName='D'; code.fontSize=7.5; code.leading=9.5
+story+=[PageBreak(),P('Appendix: queries for the 12 answers','Heading2'),P('DuckDB SQL. The fact_orders and store_nights tables are built by sql/01_clean.sql.')]
+for line in pathlib.Path('sql/02_questions.sql').read_text().replace('-- Q',chr(0)+'-- Q').split(chr(0))[1:]:
+    story+=[KeepTogether(Preformatted(line.strip(),code,maxLineLength=105,newLineChars='')),Spacer(1,7)]
 doc('outputs/report.pdf',story)
